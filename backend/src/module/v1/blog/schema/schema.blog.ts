@@ -1,0 +1,1 @@
+export * from "../../../../shared/validation/shared.blog.schema";

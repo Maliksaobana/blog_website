@@ -1,0 +1,362 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+// Get a free hosted Postgres database in seconds: `npx create-db`
+
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model User {
+  id Int  @id @default(autoincrement())
+  email String @unique
+  password String
+  UserProfileKey Profile?
+  userPrefrences UserPrefrences?
+  phoneIsVerified Boolean @default(false)
+  emailIsVerified Boolean @default(false)
+
+  role ROLES @default(USER)
+
+  createdBlogs BlogPost[]
+
+  likedBlogs BlogLikes[]
+
+  comments Comments[]
+
+  created_at DateTime @default(now())
+  updated_at DateTime @updatedAt
+}
+
+model Profile {
+  id Int @id @default(autoincrement())
+  name String @db.VarChar(150)
+  lastname String @db.VarChar(150)
+  age Int
+  DOB DateTime? @default(now())
+  middlename String?
+  country String?
+  phonenumber Int?
+  bio String @db.VarChar(500)
+  hobbies String[] @default(["Reading","Sleeping"])
+  profilePic String?
+  socialHandles SOCIALHANDLES[] @default([FACEBOOK])
+  handlersUrl String[]
+  occupation String
+
+
+  UserProfile Int @unique
+  UserProfileKey User @relation(fields: [UserProfile], references: [id], onDelete:Cascade)
+
+  created_at DateTime @default(now())
+  updated_at DateTime @updatedAt
+}
+
+model BlogPost {
+  id Int @id @default(autoincrement())
+  title String
+  subTitle String?
+  coverImage String?
+  genre BlogGenre[]
+  subGenre BlogSubGenre[]
+  blogContent String
+
+  blogCreator Int @unique
+  blogCreatorKey User @relation(fields: [blogCreator], references: [id], onDelete: SetDefault)
+
+
+  likes BlogLikes[]
+  comments Comments[]
+
+
+
+  created_at DateTime @default(now())
+  updated_at DateTime @updatedAt
+}
+
+model Otp {
+  id Int @id @default(autoincrement())
+  otpNumber Int
+  userID Int
+  otpMethod OTPTYPE @default(EMAIL)
+
+  created_at DateTime @default(now())
+
+  @@unique([userID,otpMethod])
+}
+
+model UserPrefrences {
+  id Int @id @default(autoincrement())
+  displayProfile Boolean @default(true)
+  allowPrivateMessaging Boolean @default(false)
+  commentNotification Boolean @default(true)
+  mileStoneAchivement Boolean @default(true)
+
+  userDetails Int @unique
+  userDetailsKey User @relation(fields: [userDetails], references: [id], onDelete: Cascade)
+
+  updated_at DateTime @updatedAt
+}
+
+model BlogLikes {
+  likedUser Int 
+  likedPost Int
+
+  // save the user and the blog keys
+
+  likedUserKey User? @relation(fields: [likedUser],references: [id])
+  likedPostKey BlogPost? @relation(fields: [likedPost],references: [id])
+
+
+  // imdex the user and the blog posted
+
+  @@unique([likedUser,likedPost])
+  @@index([likedPost])
+
+}
+
+model Comments {
+  id Int @id @default(autoincrement())
+  Comment String
+  userWhoCommented Int?
+  blogCommentedOn Int?
+
+
+  userWhoCommentedKey User? @relation(fields: [userWhoCommented], references: [id],onDelete: Cascade)
+  blogCommentedOnKey BlogPost? @relation(fields: [blogCommentedOn],references: [id], onDelete: Cascade)
+
+  created_at DateTime @default(now())
+  updated_at DateTime @updatedAt
+
+  @@index([userWhoCommented,blogCommentedOn])
+}
+
+model BlogGenre {
+  id Int @id @default(autoincrement())
+  genre GENRE @unique
+  genreConnectedBlog BlogPost[]
+
+}
+
+model BlogSubGenre {
+  id Int @id @default(autoincrement())
+  subGenres SUBGENRE @unique
+  subGenreBlogConnected BlogPost[]
+
+}
+
+
+// will work on this as time goes by 
+// but not now
+model UserNotification {
+  id Int @id @default(autoincrement())
+  userID Int
+  notificationCategory USERNOTIFICATIONCATEGORY
+  read Boolean @default(false)
+  title String
+  body String
+
+  created_at DateTime @default(now())
+}
+
+
+// work on this later also under the notification section
+
+model Milestone {
+  id Int @id @default(autoincrement())
+  mileStonrType ACHIEVEMENT
+  userId Int 
+}
+
+// FOR ENUM
+enum SOCIALHANDLES {
+  FACEBOOK
+  INSTAGRAM
+  TWITTER
+  OTHER
+}
+
+enum GENRE {
+  FOOD
+  TRAVEL
+  HEALTH
+  FITNESS
+  LIFESTYLE
+  FASHION
+  BEAUTY
+  PARENTING
+  BUSINESS
+  SPORTS
+  ARTMUSIC
+  GAMING
+  COACHING
+  INTERIOR
+  POLITICS
+  AI
+}
+
+enum SUBGENRE {
+  // FOOD
+  RECIPES
+  BAKING
+  STREET_FOOD
+  RESTAURANT_REVIEWS
+  VEGAN_VEGETARIAN
+  DRINKS_COCKTAILS
+
+  // TRAVEL
+  ADVENTURE_TRAVEL
+  BUDGET_TRAVEL
+  LUXURY_TRAVEL
+  SOLO_TRAVEL
+  TRAVEL_GUIDES
+  CULTURAL_TRAVEL
+
+  // HEALTH
+  MENTAL_HEALTH
+  NUTRITION
+  SLEEP
+  WOMENS_HEALTH
+  MENS_HEALTH
+  ALTERNATIVE_MEDICINE
+
+  // FITNESS
+  WEIGHT_TRAINING
+  YOGA
+  RUNNING
+  HOME_WORKOUTS
+  WEIGHT_LOSS
+  CROSSFIT
+
+  // LIFESTYLE
+  MINIMALISM
+  PRODUCTIVITY
+  RELATIONSHIPS
+  PERSONAL_GROWTH
+  DAILY_VLOGS
+  SUSTAINABLE_LIVING
+
+  // FASHION
+  STREETWEAR
+  LUXURY_FASHION
+  THRIFT_FASHION
+  MENS_FASHION
+  WOMENS_FASHION
+  ACCESSORIES
+
+  // BEAUTY
+  SKINCARE
+  MAKEUP
+  HAIRCARE
+  NAILS
+  FRAGRANCE
+  GROOMING
+
+  // PARENTING
+  NEWBORN_CARE
+  TODDLERS
+  TEENS
+  HOMESCHOOLING
+  FAMILY_ACTIVITIES
+  SINGLE_PARENTING
+
+  // BUSINESS
+  STARTUPS
+  FREELANCING
+  E_COMMERCE
+  MARKETING
+  PERSONAL_FINANCE
+  INVESTING
+
+  // SPORTS
+  FOOTBALL
+  BASKETBALL
+  COMBAT_SPORTS
+  ATHLETICS
+  SPORTS_ANALYSIS
+  ESPORTS_SPORTS
+
+  // ARTMUSIC
+  PAINTING
+  DIGITAL_ART
+  PHOTOGRAPHY
+  MUSIC_PRODUCTION
+  MUSIC_REVIEWS
+  INSTRUMENTS
+
+  // GAMING
+  PC_GAMING
+  CONSOLE_GAMING
+  MOBILE_GAMING
+  GAME_REVIEWS
+  STREAMING_GAMING
+  RETRO_GAMING
+
+  // COACHING
+  LIFE_COACHING
+  CAREER_COACHING
+  EXECUTIVE_COACHING
+  RELATIONSHIP_COACHING
+  SPIRITUAL_COACHING
+  PUBLIC_SPEAKING
+
+  // INTERIOR
+  HOME_DECOR
+  DIY_PROJECTS
+  SMALL_SPACES
+  FURNITURE
+  LANDSCAPING_GARDEN
+  HOME_RENOVATION
+
+  // POLITICS
+  LOCAL_POLITICS
+  INTERNATIONAL_RELATIONS
+  POLICY_ANALYSIS
+  ELECTIONS
+  GOVERNANCE
+  ACTIVISM
+
+  // AI
+  MACHINE_LEARNING
+  AI_TOOLS
+  PROMPT_ENGINEERING
+  AI_ETHICS
+  AI_FOR_BUSINESS
+  GENERATIVE_AI
+}
+
+enum ROLES {
+  SUPERADMIN
+  ADMIN
+  CREATOR
+  MEMBER
+  USER
+}
+
+enum OTPTYPE {
+  EMAIL
+  PHONE
+}
+
+// all milestone achievement will be displayed for the user
+
+enum ACHIEVEMENT {
+  USER
+  LIKES
+  POST
+  CREATOR
+  READ
+  COMMENT
+  ONLINE // will later implement this later
+}
+
+enum USERNOTIFICATIONCATEGORY {
+  ACHIEVEMENT
+  SECURITY
+  REMINDER // will implement this as work progress
+}
